@@ -113,7 +113,7 @@ final class SideButtonsController {
         alert.messageText = "Allow ScreenInk to use your mouse's side buttons?"
         alert.informativeText = """
             The upper side button starts the pen and the lower one starts the rectangle. Drag to draw, \
-            and click to erase everything and stop.
+            and right-click to erase everything and stop.
 
             macOS requires the Accessibility permission for this, so that the buttons don't also go Back or \
             Forward in the app underneath. While this is on, they won't navigate in any app. ScreenInk \

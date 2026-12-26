@@ -38,7 +38,7 @@ make icon         # re-draw the app icon (scripts/make-icon.swift)
 make clean
 ```
 
-The bundle is ad-hoc signed by default. To sign it for distribution, set `SIGN_ID="Developer ID Application: …"` when you run `scripts/build-app.sh`. Launch at Login only works for a signed app run from `/Applications`.
+The bundle is ad-hoc signed by default. Run `scripts/create-signing-cert.sh` once to add a self-signed certificate to your login keychain; later builds use it, so macOS permissions survive a rebuild. To sign it for distribution, set `SIGN_ID="Developer ID Application: …"` when you run `scripts/build-app.sh`. Launch at Login only works for a signed app run from `/Applications`.
 
 ## Shortcuts while drawing
 
@@ -66,11 +66,11 @@ Turn on **Draw with Mouse Side Buttons** in the menu-bar menu to start drawing s
 | Upper side button | Start drawing with the pen |
 | Lower side button | Start drawing with the rectangle |
 | Left-drag | Draw, as many times as you like |
-| Left click without dragging | Erase everything on every display and stop drawing |
+| Right click | Erase everything on every display and stop drawing |
 
 macOS asks for the **Accessibility** permission when you turn this on, so that a press doesn't also go Back or Forward in the app underneath. While it's on, those two buttons don't navigate in any app. Turn it off to get them back. If you use Logi Options+ or another mouse tool that remaps these buttons, ScreenInk may not see them.
 
-Each rebuild of an ad-hoc signed app can lose the permission. If the buttons stop working, run `tccutil reset Accessibility dev.screenink.ScreenInk` and grant it again.
+Each rebuild of an ad-hoc signed app loses the permission. To keep it, run `scripts/create-signing-cert.sh` once before you build. If the buttons stop working, run `tccutil reset Accessibility dev.screenink.ScreenInk`, then turn **Draw with Mouse Side Buttons** off and on again and grant the permission.
 
 ## Config file
 

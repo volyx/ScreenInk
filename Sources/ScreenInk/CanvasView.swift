@@ -10,8 +10,8 @@ final class CanvasView: NSView, NSTextViewDelegate {
     let toolState: ToolState
     /// Asked to hide the overlay (Esc with nothing selected).
     var onDeactivateRequest: (() -> Void)?
-    /// Set during a quick-draw session: called for a click without a drag while a drag-drawn tool is current.
-    var onPlainClick: (() -> Void)?
+    /// Set during a quick-draw session: called when the right button is released, unless a left gesture is in progress.
+    var onRightClick: (() -> Void)?
 
     let dimView: DimView
     let annotationsView: AnnotationsView
@@ -26,7 +26,7 @@ final class CanvasView: NSView, NSTextViewDelegate {
         didSet { updateSelectionIndicator() }
     }
     private var dragOffset: CGVector?
-    private var clickDetector: ClickDetector?
+    private var isPointerDown = false
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
@@ -81,7 +81,6 @@ final class CanvasView: NSView, NSTextViewDelegate {
         dimView.setLevel(toolState.dimLevel, animated: true)
         guard toolState.tool != toolKind else { return }
         tool.cancel(in: self)
-        clickDetector = nil
         endTextEditing()
         toolKind = toolState.tool
         tool = makeTool(toolKind)
@@ -119,6 +118,7 @@ final class CanvasView: NSView, NSTextViewDelegate {
 
     /// Ends any gesture in progress, e.g. when the overlay hides.
     func cancelInteraction() {
+        isPointerDown = false
         tool.cancel(in: self)
         endTextEditing()
         selection = []
@@ -250,26 +250,24 @@ final class CanvasView: NSView, NSTextViewDelegate {
         pointerUp(input(from: event))
     }
 
+    // Handled on release, so the app below never gets a release without its press.
+    override func rightMouseUp(with event: NSEvent) {
+        guard !isPointerDown else { return }
+        onRightClick?()
+    }
+
     private func pointerDown(_ input: PointerInput) {
-        clickDetector = onPlainClick != nil && toolKind.isDragDrawn ? ClickDetector(start: input.point) : nil
+        isPointerDown = true
         tool.mouseDown(input, in: self)
     }
 
     private func pointerDragged(_ input: PointerInput) {
-        clickDetector?.move(to: input.point)
         tool.mouseDragged(input, in: self)
     }
 
     private func pointerUp(_ input: PointerInput) {
-        clickDetector?.move(to: input.point)
-        let isPlainClick = clickDetector?.isClick == true
-        clickDetector = nil
-        if isPlainClick {
-            tool.cancel(in: self)
-            onPlainClick?()
-        } else {
-            tool.mouseUp(input, in: self)
-        }
+        isPointerDown = false
+        tool.mouseUp(input, in: self)
     }
 
     private func input(from event: NSEvent) -> PointerInput {
