@@ -128,32 +128,45 @@ enum SelfTest {
         toolState.dimLevel = 0
         check(alpha(canvas.snapshot(), at: empty, viewSize: size) == 0, "dimming didn't turn off")
 
-        // 8. Quick draw: a click without a drag asks to exit and leaves nothing; drags still draw.
+        // 8. Quick draw: left clicks and drags only ever draw; a right click asks to erase and exit.
         let quickDocument = Document()
         let quick = CanvasView(frame: NSRect(origin: .zero, size: size), document: quickDocument, toolState: toolState)
-        var plainClicks = 0
-        quick.onPlainClick = { plainClicks += 1 }
-        for kind in [ToolKind.pen, .rectangle] {
+        var rightClicks = 0
+        quick.onRightClick = { rightClicks += 1 }
+        func mouseEvent(_ type: NSEvent.EventType) -> NSEvent {
+            NSEvent.mouseEvent(
+                with: type, location: CGPoint(x: 100, y: 100), modifierFlags: [], timestamp: 0, windowNumber: 0,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        func rightClick() {
+            quick.rightMouseDown(with: mouseEvent(.rightMouseDown))
+            quick.rightMouseUp(with: mouseEvent(.rightMouseUp))
+        }
+        for (kind, clickMarks) in [(ToolKind.pen, 1), (.rectangle, 0)] {
             toolState.tool = kind
-            plainClicks = 0
             quick.simulateGesture([CGPoint(x: 100, y: 100)])
-            quick.simulateGesture([CGPoint(x: 100, y: 100), CGPoint(x: 102, y: 101)])
-            check(plainClicks == 2, "\(kind) clicks fired the handler \(plainClicks) times")
-            check(quickDocument.annotations.isEmpty, "\(kind) click left an annotation")
-            check(inkFraction(quick.snapshot()) == 0, "\(kind) click left ink behind")
-            plainClicks = 0
+            check(quickDocument.annotations.count == clickMarks, "\(kind) click left \(quickDocument.annotations.count) marks")
             quick.simulateGesture([CGPoint(x: 50, y: 50), CGPoint(x: 100, y: 80), CGPoint(x: 150, y: 120)])
-            check(plainClicks == 0, "\(kind) drag counted as a click")
-            check(quickDocument.annotations.count == 1, "\(kind) drag didn't draw")
-            quick.simulateGesture([CGPoint(x: 50, y: 50), CGPoint(x: 90, y: 90), CGPoint(x: 50, y: 50)])
-            check(plainClicks == 0, "\(kind) drag back to its start counted as a click")
+            check(quickDocument.annotations.count == clickMarks + 1, "\(kind) drag didn't draw")
+            check(rightClicks == 0, "a left \(kind) gesture counted as a right click")
             quickDocument.removeAll()
         }
-        toolState.tool = .badge
-        plainClicks = 0
-        quick.simulateGesture([CGPoint(x: 100, y: 100)])
-        check(plainClicks == 0, "a badge click counted as a plain click")
-        check(quickDocument.annotations.map(\.kind) == [.badge], "a badge click didn't place a badge")
+        for kind in ToolKind.allCases {
+            toolState.tool = kind
+            rightClicks = 0
+            rightClick()
+            check(rightClicks == 1, "\(kind) right click fired the handler \(rightClicks) times")
+        }
+        check(quickDocument.annotations.isEmpty, "a right click drew something")
+        toolState.tool = .pen
+        rightClicks = 0
+        quick.mouseDown(with: mouseEvent(.leftMouseDown))
+        rightClick()
+        check(rightClicks == 0, "a right click during a stroke fired the handler")
+        quick.mouseUp(with: mouseEvent(.leftMouseUp))
+        check(quickDocument.annotations.count == 1, "a right click during a stroke lost the stroke")
+        rightClick()
+        check(rightClicks == 1, "a right click after a stroke didn't fire the handler")
 
         checkConfigFile(in: outputDirectory)
 

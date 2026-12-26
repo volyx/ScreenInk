@@ -69,31 +69,33 @@ final class ScreensController {
         isActive = false
         if let tool = toolBeforeQuickDraw {
             toolBeforeQuickDraw = nil
-            updatePlainClickHandlers()
+            updateRightClickHandlers()
             toolState.tool = tool
         }
     }
 
-    /// A mouse side button: starts a quick-draw session, in which a plain click erases everything
+    /// A mouse side button: starts a quick-draw session, in which a right click erases everything
     /// and stops. During a hotkey session it only switches tool, so a click there never wipes the drawing.
     func quickDraw(with tool: ToolKind) {
         if !isActive {
             toolBeforeQuickDraw = toolState.tool
             activate(showsPalette: false)
-            updatePlainClickHandlers()
+            updateRightClickHandlers()
         }
         toolState.tool = tool
         activeCanvas?.refreshCursor()
     }
 
     private func clearAndDeactivate() {
+        // First, because ending a text edit commits it, which would otherwise survive the erase.
+        for overlay in overlays.values { overlay.canvas.cancelInteraction() }
         for document in documents.values { document.removeAll() }
         deactivate()
     }
 
-    private func updatePlainClickHandlers() {
+    private func updateRightClickHandlers() {
         let handler: (() -> Void)? = toolBeforeQuickDraw == nil ? nil : { [weak self] in self?.clearAndDeactivate() }
-        for overlay in overlays.values { overlay.canvas.onPlainClick = handler }
+        for overlay in overlays.values { overlay.canvas.onRightClick = handler }
     }
 
     func clearAll() {
@@ -152,7 +154,7 @@ final class ScreensController {
                 panel.orderFrontRegardless()
             }
         }
-        updatePlainClickHandlers()
+        updateRightClickHandlers()
     }
 }
 

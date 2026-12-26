@@ -66,7 +66,7 @@ Turn on **Draw with Mouse Side Buttons** in the menu-bar menu to start drawing s
 | Upper side button | Start drawing with the pen |
 | Lower side button | Start drawing with the rectangle |
 | Left-drag | Draw, as many times as you like |
-| Left click without dragging | Erase everything on every display and stop drawing |
+| Right click | Erase everything on every display and stop drawing |
 
 macOS asks for the **Accessibility** permission when you turn this on, so that a press doesn't also go Back or Forward in the app underneath. While it's on, those two buttons don't navigate in any app. Turn it off to get them back. If you use Logi Options+ or another mouse tool that remaps these buttons, ScreenInk may not see them.
 
